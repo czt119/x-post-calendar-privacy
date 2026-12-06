@@ -1,10 +1,31 @@
-# X 发帖日历 1.0.0
+# X 发帖日历
 
-在 chrome://extensions 开启开发者模式，加载 extension 目录，刷新桌面版 X 公开主页。日历位于右侧搜索框下，窄窗口需加宽。主页记录默认开启，可在日历底部暂停或恢复。按本地时区显示最近一年浏览过的可识别原创帖，未记录的日期不代表没有发帖。
+X 发帖日历是一款免费的 Chrome 扩展。它在 X 的公开个人主页上显示日历，帮你按发布日期找回浏览过的原创帖，并查看每月记录的帖子数和发帖天数。记录仅保存在当前浏览器配置中，无需配置 API 密钥或启动服务器。
 
-仅使用 Chrome 本地扩展存储，无需服务端、密钥或付费查询。数据和删除方法见 release/privacy.html。旧后端备份不参与构建，请勿发布。
+## 下载与安装
 
-运行 node --test calendar.test.mjs 检查日期和分组逻辑。安装 Playwright 后，设置 CHROME_PATH 为支持加载未打包扩展的 Chromium 可执行文件，再运行 node smoke.cjs 测试模拟主页。
+1. 打开 [GitHub Releases](https://github.com/czt119/x-post-calendar-privacy/releases)，在对应版本的 **Assets（附件）** 中下载插件 ZIP 并解压。请选择发布者上传的插件包，跳过 GitHub 自动生成的 **Source code** 压缩包。
+2. 在 Chrome 地址栏输入 `chrome://extensions`，打开扩展程序管理页。
+3. 打开右上角的 **开发者模式**，点击 **加载已解压的扩展程序**，选中直接包含 `manifest.json` 的文件夹。
+4. 安装后保留解压目录，并刷新已打开的 X 页面。
 
-商店材料见 release/store-listing.txt。上传扩展时仅使用 x-post-calendar-1.0.0.zip。更新版本后从 extension 目录内部打包，确保 manifest.json 位于压缩包根目录。
-# x-post-calendar-privacy
+从仓库源码安装时，在第 3 步选中仓库中的 `extension` 文件夹。
+
+## 使用日历
+
+1. 在桌面浏览器打开一个 X 公开个人主页。在右侧搜索框下方可以看到 **发帖日历**。
+2. 向下浏览时间线。记录默认开启，扩展会记录进入屏幕且可识别的原创帖，并按浏览器本地时区标记它们的**发布日期**。
+3. 用日历顶部的年份和月份切换日期。点击有标记的日期查看已记录的帖子。同一天有多条记录时，可按时间和文字预览选择。扩展会尝试在当前时间线定位原帖，定位失败时会在新标签页打开原帖。
+4. 在日历底部查看该月记录的帖子数和覆盖天数，也可以切换语言，或对当前主页**暂停记录**。暂停后仍可查看已有记录，收起日历时记录功能仍会运行。
+
+## 常见问题
+
+- **找不到日历**：确认扩展已启用，刷新公开主页，并加宽浏览器窗口，直到右侧搜索框显示出来。
+- **某天没有标记**：该日期暂无记录。日历覆盖最近一年，数据来自安装后浏览时识别到的帖子。可以往下滚动，再切换到帖子的发布月份查看。
+- **如何清除记录**：在 Chrome 扩展程序管理页移除扩展，即可删除该浏览器配置内的记录和设置。详见[隐私政策](https://czt119.github.io/x-post-calendar-privacy/release/)。
+
+## 开发与发布
+
+- 运行 `node --test calendar.test.mjs` 检查日期和分组逻辑。
+- 安装 Playwright 后，设置 `CHROME_PATH` 为支持加载未打包扩展的 Chromium 浏览器可执行文件，再运行 `node smoke.cjs` 测试模拟主页。
+- 商店文案和审核说明见 [release/store-listing.txt](release/store-listing.txt)。打包时从 `extension` 目录内部生成 ZIP，确保 `manifest.json` 位于压缩包根目录。

@@ -6,7 +6,7 @@ X 发帖日历是一款免费的 Chrome 扩展。它在 X 的公开个人主页�
 
 1. 打开 [GitHub Releases](https://github.com/czt119/x-post-calendar-privacy/releases)，在对应版本的 **Assets（附件）** 中下载插件 ZIP 并解压。请选择发布者上传的插件包，跳过 GitHub 自动生成的 **Source code** 压缩包。
 2. 在 Chrome 地址栏输入 `chrome://extensions`，打开扩展程序管理页。
-3. 打开右上角的 **开发者模式**，点击 **加载已解压的扩展程序**，选中直接包含 `manifest.json` 的文件夹。
+3. 打开右上角的 **开发者模式**，点击 **加载已解压的扩展程序**，选中解压后的文件夹。
 4. 安装后保留解压目录，并刷新已打开的 X 页面。
 
 从仓库源码安装时，在第 3 步选中仓库中的 `extension` 文件夹。

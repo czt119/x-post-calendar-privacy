@@ -151,6 +151,62 @@ module.exports = async function checkHistory(ctx, page, cdp) {
     const rect = root.querySelector('.box').getBoundingClientRect();
     return rect.top >= 72 && rect.bottom <= innerHeight;
   }));
+  // A translated box can have the correct viewport rect but be completely
+  // clipped by X's short sidebar after a timeline switch. Test hit targets.
+  const filtersVisible = () => inspect(root => {
+    const rect = root.querySelector('.filters').getBoundingClientRect();
+    const search = document.querySelector('.search').getBoundingClientRect();
+    return rect.top >= search.bottom && Math.abs(rect.left - search.left) < 3 &&
+      document.elementFromPoint(rect.left + 20, rect.top + 10) === root.host;
+  });
+  await page.evaluate(() => {
+    document.querySelector('[data-testid="sidebarColumn"]').style.overflow = 'clip';
+    window.scrollTo(0, 900);
+  });
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  assert(await filtersVisible(), 'History tabs must remain clickable when the sidebar clips overflow');
+  for (const kind of ['profile','post','all','profile','all']) {
+    await click('[data-kind=' + kind + ']');
+    assert.equal(await inspect(root => root.querySelector('.filters [aria-pressed=true]').dataset.kind), kind);
+    assert(await filtersVisible());
+    assert.equal(await page.evaluate(() => scrollY), 900);
+  }
+  await click('[data-kind=post]');
+  // Simulate switching For you / Following with a transient missing search
+  // bar, then an old, hidden column alongside the new one.
+  await page.evaluate(() => {
+    const search = document.querySelector('.search');
+    window.nextSearch = search.cloneNode(true);
+    search.remove();
+    document.querySelector('main').replaceChildren('Following');
+  });
+  await host.waitFor({state:'hidden'});
+  await page.evaluate(() => {
+    const side = document.querySelector('[data-testid="sidebarColumn"]');
+    side.prepend(window.nextSearch);
+    const stale = side.cloneNode(true);
+    stale.style.display = 'none';
+    side.before(stale);
+  });
+  await host.waitFor();
+  assert.equal(await host.count(), 1);
+  assert.equal(await inspect(root => root.querySelector('.filters [aria-pressed=true]').dataset.kind), 'post');
+  await page.evaluate(() => document.querySelector('[data-testid="sidebarColumn"]').remove());
+  await until(filtersVisible);
+  await page.addStyleTag({content:'@media (max-width: 960px) { [data-testid="sidebarColumn"] {display:none} }'});
+  const viewport = page.viewportSize();
+  await page.setViewportSize({width:800,height:viewport.height});
+  await host.waitFor({state:'hidden'});
+  await page.setViewportSize(viewport);
+  await until(filtersVisible);
+  assert.equal(await inspect(root => root.querySelector('.filters [aria-pressed=true]').dataset.kind), 'post');
+  const background = await ctx.newPage();
+  await background.bringToFront();
+  await page.bringToFront();
+  await background.close();
+  await until(filtersVisible);
+  await click('[data-kind=all]');
+  console.log('History remains visible across filter, timeline and browser tab changes OK');
   assert(await inspect(root => {const list = root.querySelector('.entries');return list.scrollHeight > list.clientHeight}));
   await click('.more');
   assert.equal(await inspect(root => root.querySelectorAll('.entry').length),20);

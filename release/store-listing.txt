@@ -35,21 +35,49 @@ Short description
 Revisit profiles and posts from X Home or find original posts by date on public profiles. Records stay in your browser.
 
 Detailed description
-Remember when a post was published but can’t recall the keywords? Open the author’s public X profile, choose a month and click a marked date to revisit posts you’ve seen.
+Find a post by date or pick up where you left off on X.
 
-• Home history replaces sidebar cards below Search. Filter by All, Users or Posts. Visiting a public profile adds only the user. Opening a post, reply, photo or video detail adds the post. Find them by author, publication time and a short preview, most recent visits first.
-• History is on by default. Remove entries, clear the list or pause recording. Up to 1,000 entries are shared across X accounts in the same Chrome profile.
-• Browse public profiles as usual. The calendar records recognizable original posts as they come into view, grouped by publication date in your local time zone.
-• Pick a post by time and text preview when several share a date. The calendar tries to find it on the timeline first and can open it in a new tab if needed.
-• See how many posts you’ve recorded each month and how many days they cover.
-• Pause or resume recording for each profile. Recording is on by default. Records stay in your browser profile. No additional account is required.
-• Choose English, Simplified Chinese, Traditional Chinese or Japanese.
+Lost a post after refreshing your feed? Open Browsing history on X Home. Remember who wrote it and roughly when? Use the calendar on their public profile.
 
-Open a public profile on desktop x.com with the right sidebar visible. The calendar appears below the search box and hides some trend and recommendation cards. Refresh existing tabs after installation.
+🕘 Browsing History on Home
+Filter by All, Users, or Posts to find a profile you visited or a post you opened. Entries are grouped by the day you visited, with the most recent first. Reopening an item moves it to the top without creating a duplicate.
 
-The calendar covers the past year and only shows posts recognized while you browse. It cannot recover earlier browsing history. An unmarked day means no posts were recorded for that date. Layout changes and truncated text can affect recognition.
+Clicking an avatar or name to visit a public profile adds only the user to your history. Opening a post, reply, photo, or video in detail adds the corresponding post. Simply scrolling through Home adds nothing.
 
-Independently developed and unaffiliated with X.
+📅 Find Posts by Date
+On public profiles, the calendar records original posts as they come into view. Choose a month and click a marked date. If several posts share that date, use the publication times and text previews to pick one. The calendar looks for it on the timeline first and can open it in a new tab if needed.
+
+📊 Monthly Statistics
+See how many original posts the calendar recorded for the selected month and how many days those posts were published on.
+
+⏸️ Control What You Save
+Use the ··· menu in Browsing history to pause or resume recording, or clear the entire list. Hover over an entry and click × to remove just that item. Each profile’s calendar has its own pause control. Clearing Home history leaves your calendars intact.
+
+🔒 Local Storage
+Records stay in your current Chrome profile. The extension does not sync them across devices or send them to the developer. X accounts that share a Chrome profile also share these records.
+
+🌍 Languages
+Available in English, Simplified Chinese, Traditional Chinese, and Japanese.
+
+HOW TO USE
+
+1. Install the extension and refresh any open X tabs. Use a desktop window wide enough to see the right sidebar.
+2. Open a public profile or a post, then return to Home. Find Browsing history below the search box.
+3. Select Users or Posts to narrow the list. Click a name or avatar to visit a profile, or click a post preview to reopen it in a new tab. Select Show more to see older entries.
+4. To search by publication date, visit the author’s public profile and scroll through their posts. Look for the calendar below the search box.
+5. Choose a month, click a marked date, and select the post you want.
+
+THINGS TO KNOW
+
+• Home history keeps up to 1,000 distinct profiles and posts combined. Profile entries show your visit time. Post entries show the original publication time.
+• The calendar covers the past 12 months and uses your local time zone. It only includes original posts the extension could identify while you browsed.
+• An unmarked date means the calendar has no record for that day. The author may still have posted.
+• The extension cannot recover visits from before installation or fetch a profile’s complete posting history.
+• Browsing history replaces the cards below Search on Home. On public profiles, the calendar hides some recommendations and trends.
+
+Free to use. No API key, subscription, or separate account required.
+
+X Post Calendar is independently developed and is not affiliated with, endorsed by, or sponsored by X Corp.
 
 提交参考 · 以下内容无需粘贴到公开介绍
 ━━━━━━━━━━━━━━━━━━━━

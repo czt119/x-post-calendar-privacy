@@ -338,14 +338,25 @@
 
   function positionPanel(s) {
     if (!s.search?.isConnected) return;
-    const bottom = Math.max(s.search.getBoundingClientRect().bottom, s.anchor.getBoundingClientRect().bottom);
+    const search = s.search.getBoundingClientRect();
+    const { host, content } = s.panel;
+    if (s.history) {
+      // Keep history outside the scrolling/clipped sidebar. A timeline change
+      // can resize that wrapper independently of the fixed search bar.
+      // A sticky ancestor can span the whole sidebar. Only use the search
+      // bar itself and its bottom padding to determine the vertical offset.
+      const padding = s.anchor === s.search ? 0 : parseFloat(getComputedStyle(s.anchor).paddingBottom) || 0;
+      const top = Math.max(0, Math.ceil(search.bottom + padding));
+      host.style.display = search.width && search.height ? 'flow-root' : 'none';
+      host.style.left = search.left + 'px';
+      host.style.width = search.width + 'px';
+      host.style.setProperty('--top', top + 'px');
+      return;
+    }
+    const bottom = Math.max(search.bottom, s.anchor.getBoundingClientRect().bottom);
     // A fixed search bar takes no space in the normal document flow.
     const top = Math.max(0, Math.ceil(bottom));
-    const { host, content } = s.panel;
-    if (host.style.top !== top + 'px') {
-      host.style.top = top + 'px';
-      if (s.history) host.style.setProperty('--top', top + 'px');
-    }
+    if (host.style.top !== top + 'px') host.style.top = top + 'px';
     // Sticky positioning stops at the end of X's short sidebar wrapper.
     const offset = Math.max(0, top - host.getBoundingClientRect().top);
     content.style.translate = offset ? '0 ' + offset + 'px' : '';
@@ -566,10 +577,10 @@
     draw(s);
   }
 
-  function mount(s) {
-    const side = document.querySelector('[data-testid="sidebarColumn"]');
-    const search = side?.querySelector('[role="search"],[data-testid="SearchBox_Search_Input"]');
+  const searchSelector = '[data-testid="sidebarColumn"] :is([role="search"],[data-testid="SearchBox_Search_Input"])';
+  function mount(s, search = document.querySelector(searchSelector)) {
     if (search) {
+      const side = search.closest('[data-testid="sidebarColumn"]');
       let anchor = search.closest('form,[role="search"]') || search;
       // Place the panel outside the fixed-height sticky search wrapper.
       for (let parent = anchor.parentElement; parent && parent !== side; parent = parent.parentElement) {
@@ -577,25 +588,30 @@
         if (['sticky','fixed'].includes(getComputedStyle(parent).position)) anchor = parent;
       }
       const host = s.panel.host;
-      if (anchor.nextElementSibling !== host) anchor.after(host);
+      if (s.history) {
+        if (host.parentElement !== document.body) document.body.append(host);
+      } else if (anchor.nextElementSibling !== host) anchor.after(host);
       if (s.anchor !== anchor || s.search !== search) {
         restore(s.hiddenSide);
         s.anchor = anchor;
         s.search = search;
-        host.style.cssText = 'position:sticky;z-index:2;pointer-events:none;display:flow-root;flex-shrink:0;width:100%;';
+        host.style.cssText = s.history
+          ? 'position:fixed;top:var(--top);z-index:1;pointer-events:none;display:flow-root;'
+          : 'position:sticky;z-index:2;pointer-events:none;display:flow-root;flex-shrink:0;width:100%;';
         s.panel.content.style.display = 'flow-root';
         s.resize.disconnect();
         s.resize.observe(search);
         s.resize.observe(anchor);
         s.resize.observe(host);
-        s.resize.observe(host.parentElement);
+        s.resize.observe(s.history ? side : host.parentElement);
       }
       const surface = getComputedStyle(document.body).backgroundColor;
       const background = surface === 'rgba(0, 0, 0, 0)' ? 'Canvas' : surface;
       if (host.style.getPropertyValue('--surface') !== background) host.style.setProperty('--surface', background);
       if (s.history) {
+        host.style.color = getComputedStyle(side).color;
         for (const node of s.hiddenSide.keys()) {
-          if (!side.contains(node)) {
+          if (!side.contains(node) || node.contains(search) || node.querySelector('[role="search"],[data-testid="SearchBox_Search_Input"]')) {
             const [display, priority] = s.hiddenSide.get(node);
             node.style.setProperty('display', display, priority);
             s.hiddenSide.delete(node);
@@ -605,7 +621,8 @@
         // sibling blocks, even when X changes the cards or their ordering.
         for (let branch = anchor; branch !== side; branch = branch.parentElement) {
           for (const node of branch.parentElement.children) {
-            if (node === branch || node === host || node.matches('[role="listbox"]') || node.querySelector('[role="listbox"]')) continue;
+            if (node === branch || node.matches('[role="listbox"],[role="search"]') ||
+                node.querySelector('[role="listbox"],[role="search"],[data-testid="SearchBox_Search_Input"]')) continue;
             if (node.style.display !== 'none') hide(node, s.hiddenSide);
           }
         }
@@ -622,9 +639,9 @@
     }
   }
 
-  function syncHistory(main) {
+  function syncHistory() {
     const active = /^\/home\/?$/.test(location.pathname);
-    if (home && (!active || !home.search?.isConnected)) {
+    if (home && !active) {
       home.resize.disconnect();
       home.panel.host.remove();
       restore(home.hiddenSide);
@@ -632,10 +649,23 @@
       home = null;
     }
     if (!active) return;
+    const search = Array.from(document.querySelectorAll(searchSelector)).find(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.width && rect.height && rect.right > 0 && rect.left < innerWidth &&
+        node.checkVisibility({visibilityProperty:true, opacityProperty:true});
+    });
+    if (!search) {
+      if (home) {
+        home.panel.host.style.display = 'none';
+        home.search = null;
+        if (home.hiddenSide.size) schedule();
+        restore(home.hiddenSide);
+      }
+      return;
+    }
     if (!home) {
-      if (!document.querySelector('[data-testid="sidebarColumn"] :is([role="search"],[data-testid="SearchBox_Search_Input"])')) return;
       const view = panel('xpc-history', 'closed');
-      home = { panel:view, locale:language(), hiddenSide:new Map(), resize:new ResizeObserver(updatePosition) };
+      home = { panel:view, locale:language(), hiddenSide:new Map(), resize:new ResizeObserver(schedule) };
       home.history = PostHistory.create(view, el, button, home.locale);
       function nextDay() {
         const tomorrow = new Date();
@@ -648,7 +678,7 @@
       home.locale = language();
       home.history.refresh(home.locale);
     }
-    mount(home);
+    mount(home, search);
   }
 
   function sync() {
@@ -668,7 +698,7 @@
       current = null;
     }
     PostHistory.record(main, valid ? match : null);
-    syncHistory(main);
+    syncHistory();
     if (!valid) return;
     if (!current) {
       current = { handle, main, locale:language(), panel:panel('xpc-calendar'),
@@ -690,6 +720,9 @@
     if (home) positionPanel(home);
   }
   window.addEventListener('resize', updatePosition);
+  window.addEventListener('resize', () => {
+    if (/^\/home\/?$/.test(location.pathname)) schedule();
+  });
   window.addEventListener('scroll', updatePosition, { passive:true });
   window.addEventListener('scroll', () => {
     if (!current) return;

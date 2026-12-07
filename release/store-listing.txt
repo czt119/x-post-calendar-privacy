@@ -1,4 +1,4 @@
-X 发帖日历  |  Chrome Web Store  |  1.0.0
+X 发帖日历  |  Chrome Web Store  |  1.1.1
 
 简体中文
 ━━━━━━━━━━━━━━━━━━━━
@@ -6,12 +6,14 @@ X 发帖日历  |  Chrome Web Store  |  1.0.0
 X 发帖日历
 
 简短说明
-在 X 公开主页按日期找回浏览过的原创帖，查看每月记录条数和发帖天数。记录仅保存在本机。
+在 X 首页找回访问过的用户和帖子，在公开个人主页按发布日期查找原创帖。记录仅保存在本机。
 
 详细介绍
 记得一条帖子是上周五发布的，却想不起关键词？打开作者的 X 主页，翻到帖子发布的月份，点击带圆点的日期，就能找回已记录的帖子。
 
-• 边浏览边记录。向下滚动时，日历会记录进入屏幕的可识别原创帖，并按本地时区归入发布日期。
+• 首页浏览历史会取代搜索框下方的侧栏卡片。可按“全部 / 用户 / 帖子”筛选。进入公开个人主页只记录用户，打开帖子、回复、大图或视频详情会记录对应帖子。
+• 历史默认开启，最多保留 1,000 条，可单条删除、清空或暂停。共用 Chrome 配置的 X 账号会共用历史。
+• 个人主页日历边浏览边记录。向下滚动时，日历会记录进入屏幕的可识别原创帖，并按本地时区归入发布日期。
 • 同一天有多条帖子？展开列表，根据发布时间和文字预览选择。日历会尝试在原页面定位，定位失败时可在新标签页打开原帖。
 • 按月查看记录。每个月都能看到该主页已记录的帖子总数和有记录的天数。
 • 自己控制记录。默认开启，可按主页暂停或恢复。记录仅保存在当前浏览器配置中，无需额外注册。
@@ -30,12 +32,14 @@ Name
 X Post Calendar
 
 Short description
-Find posts you’ve seen on X by date. View monthly counts and revisit original posts with a calendar stored on this device.
+Revisit profiles and posts from X Home or find original posts by date on public profiles. Records stay in your browser.
 
 Detailed description
 Remember when a post was published but can’t recall the keywords? Open the author’s public X profile, choose a month and click a marked date to revisit posts you’ve seen.
 
-• Browse as usual. The calendar records recognizable original posts as they come into view, grouped by publication date in your local time zone.
+• Home history replaces sidebar cards below Search. Filter by All, Users or Posts. Visiting a public profile adds only the user. Opening a post, reply, photo or video detail adds the post. Find them by author, publication time and a short preview, most recent visits first.
+• History is on by default. Remove entries, clear the list or pause recording. Up to 1,000 entries are shared across X accounts in the same Chrome profile.
+• Browse public profiles as usual. The calendar records recognizable original posts as they come into view, grouped by publication date in your local time zone.
 • Pick a post by time and text preview when several share a date. The calendar tries to find it on the timeline first and can open it in a new tab if needed.
 • See how many posts you’ve recorded each month and how many days they cover.
 • Pause or resume recording for each profile. Recording is on by default. Records stay in your browser profile. No additional account is required.
@@ -50,23 +54,23 @@ Independently developed and unaffiliated with X.
 提交参考 · 以下内容无需粘贴到公开介绍
 ━━━━━━━━━━━━━━━━━━━━
 Single purpose
-Help users revisit original posts they have viewed on X public profiles through a locally stored calendar organized by publication date.
+Help users revisit X profiles and posts using local browsing history on Home and a publication calendar on public profiles.
 
 storage
-Stores profile handles, post IDs, publication times, visible text, media-only flags, scroll positions, per-profile recording settings and language preferences locally to render the calendar and locate posts.
+Stores up to 1,000 profile and post visits with author names, handles, avatar URLs, post IDs, publication and visit times, short previews, media types and a separate pause preference. Also stores profile handles, post IDs, publication times, visible text, media-only flags, scroll positions, per-profile recording settings and language preferences locally to render the calendar and locate posts.
 
 webNavigation
-Detects History API navigation on x.com so the calendar updates or disappears when users switch profiles or leave a profile without a page reload.
+Detects navigation on x.com to recognize profile and post detail views and switch sidebar panels without reloading.
 
 https://x.com/*
-The content script identifies public profiles and visible posts, displays the calendar in the sidebar and scrolls to selected posts. It runs on x.com so navigation from other X pages to a profile works without reloading.
+The content script displays local history on Home, reads opened post details, identifies public profiles and visible posts, displays the calendar in the sidebar and scrolls to selected posts. It runs on x.com so navigation from other X pages to a profile works without reloading.
 
 Remote code
 No. All executable code is packaged with the extension.
 
 Reviewer instructions
-Sign in to X if prompted. Use a wide desktop window and open a public profile with recent original posts. Refresh the page and scroll until recent original posts appear. Check the calendar under the sidebar search box. Select the publication month and a marked date to revisit a post. Pause recording, then resume. No separate extension account, API key or local server is required.
+Sign in to X if prompted. Visit a public profile and open a post detail. Return to Home and check the All, Users and Posts filters. Test pause, deletion and clearing in the history panel. Use a wide desktop window and open a public profile with recent original posts. Refresh the page and scroll until recent original posts appear. Check the calendar under the sidebar search box. Select the publication month and a marked date to revisit a post. Pause recording, then resume. No separate extension account, API key or local server is required.
 
 发布前核对
-将 privacy.html 单独托管到公开 HTTPS 地址，确认无需登录即可打开。隐私声明应涵盖本机处理的主页标识、帖子内容、浏览和滚动位置等信息。确认 @Timbaku8hy 能接收反馈。
+将 release/index.html 单独托管到公开 HTTPS 地址，确认无需登录即可打开。隐私声明应涵盖本机处理的主页标识、帖子内容、浏览和滚动位置等信息。确认 @Timbaku8hy 能接收反馈。
 

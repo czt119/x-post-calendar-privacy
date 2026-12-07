@@ -43,7 +43,7 @@ const {chromium} = require('playwright');
       <div class="card"><aside><div data-testid="UserCell">推荐</div></aside></div><footer style="position:relative;z-index:1">Terms · Privacy · Cookies</footer></aside>` }));
     await page.goto('https://x.com/alice');
     if (process.env.CONTENT_TEST) {
-      for (const file of ['background.js','calendar.js','language.js','local.js','content.js']) {
+      for (const file of ['background.js','calendar.js','language.js','local.js','history.js','content.js']) {
         await page.addScriptTag({path:path.join(ext,file)});
       }
     } else {
@@ -335,8 +335,14 @@ const {chromium} = require('playwright');
     assert.equal(await cal.locator('.nav .trigger').last().textContent(),(new Date().getMonth()+1)+'月');
     await page.evaluate(()=>{history.pushState({},'', '/home');document.querySelector('span').remove()});
     await cal.waitFor({state:'detached'});
+    await page.locator('#xpc-history').waitFor();
+    assert(await page.locator('input').isVisible());
+    assert.equal(await page.locator('.card:visible').count(),0);
+    await page.evaluate(()=>{history.pushState({},'', '/explore');document.querySelector('main').append('探索')});
+    await page.locator('#xpc-history').waitFor({state:'detached'});
     assert(await page.locator('[data-testid=trend]').isVisible());
     assert.equal(await page.locator('.card:visible').count(),2);
+    if (!process.env.CONTENT_TEST) await require('./history-smoke.cjs')(ctx, page, cdp);
     console.log('UI OK');
   } finally {
     await ctx.close();

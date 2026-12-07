@@ -3,6 +3,11 @@ const CalendarLanguage = (() => {
   const copy = {
     "zh-CN": {
       "title": "发帖日历",
+      history:'浏览历史', today:'今天', yesterday:'昨天', more:'查看更多', actions:'历史记录选项',
+      filter_all:'全部', filter_profile:'用户', filter_post:'帖子', visitedProfile:'访问了个人主页',
+      empty_all:'访问过的用户和打开过的帖子会显示在这里。', empty_profile:'暂无用户访问记录。', empty_post:'暂无帖子浏览记录。',
+      remove:'删除记录', clear:'清空浏览历史',
+      confirmClear:'清空全部浏览历史？发帖日历不会受到影响。', photo:'[图片]', video:'[视频]', post:'[帖子]',
       "language": "语言",
       "auto": "跟随页面",
       "paused": "已暂停",
@@ -30,6 +35,11 @@ const CalendarLanguage = (() => {
     },
     "zh-TW": {
       "title": "發文日曆",
+      history:'瀏覽紀錄', today:'今天', yesterday:'昨天', more:'查看更多', actions:'紀錄選項',
+      filter_all:'全部', filter_profile:'使用者', filter_post:'貼文', visitedProfile:'瀏覽了個人檔案',
+      empty_all:'瀏覽過的個人檔案和開啟過的貼文會顯示在這裡。', empty_profile:'尚無個人檔案瀏覽紀錄。', empty_post:'尚無貼文瀏覽紀錄。',
+      remove:'刪除紀錄', clear:'清空瀏覽紀錄',
+      confirmClear:'清空所有瀏覽紀錄？發文日曆不受影響。', photo:'[圖片]', video:'[影片]', post:'[貼文]',
       "language": "語言",
       "auto": "跟隨頁面",
       "paused": "已暫停",
@@ -57,6 +67,11 @@ const CalendarLanguage = (() => {
     },
     "en": {
       "title": "Post calendar",
+      history:'Browsing history', today:'Today', yesterday:'Yesterday', more:'Show more', actions:'History options',
+      filter_all:'All', filter_profile:'Users', filter_post:'Posts', visitedProfile:'Visited profile',
+      empty_all:'Profiles and posts you open will appear here.', empty_profile:'No profiles visited yet.', empty_post:'No posts opened yet.',
+      remove:'Remove entry', clear:'Clear history',
+      confirmClear:'Clear all browsing history? Your post calendar will be unaffected.', photo:'[Image]', video:'[Video]', post:'[Post]',
       "language": "Language",
       "auto": "Match page",
       "paused": "Paused",
@@ -84,6 +99,11 @@ const CalendarLanguage = (() => {
     },
     "ja": {
       "title": "投稿カレンダー",
+      history:'閲覧履歴', today:'今日', yesterday:'昨日', more:'もっと見る', actions:'履歴の設定',
+      filter_all:'すべて', filter_profile:'ユーザー', filter_post:'投稿', visitedProfile:'プロフィールを閲覧',
+      empty_all:'閲覧したプロフィールと投稿がここに表示されます。', empty_profile:'閲覧したプロフィールはありません。', empty_post:'閲覧した投稿はありません。',
+      remove:'履歴から削除', clear:'履歴を消去',
+      confirmClear:'閲覧履歴をすべて消去しますか？投稿カレンダーには影響しません。', photo:'[画像]', video:'[動画]', post:'[投稿]',
       "language": "言語",
       "auto": "ページに合わせる",
       "paused": "一時停止中",

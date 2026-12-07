@@ -65,6 +65,7 @@
   let languageReady = false;
   const browserLanguage = chrome.i18n?.getUILanguage() || navigator.language;
   let current;
+  let home;
 
   function language() {
     return resolve(preference, document.documentElement.lang, browserLanguage);
@@ -84,10 +85,10 @@
     return node;
   }
 
-  function panel(id) {
+  function panel(id, mode = 'open') {
     const host = el('div');
     host.id = id;
-    const shadow = host.attachShadow({ mode: 'open' });
+    const shadow = host.attachShadow({ mode });
     const content = el('div');
     shadow.append(el('style', styles), content);
     return { host, content };
@@ -187,12 +188,12 @@
   }, true);
 
   function draw(s) {
-    const active = s.calendar.host.shadowRoot.activeElement;
+    const active = s.panel.host.shadowRoot.activeElement;
     const languageFocused = active?.matches('.language > .trigger');
     const collapseFocused = active?.matches('.collapse');
     closePicker(s);
     const t = (name, count) => text(s.locale, name, count);
-    s.calendar.host.lang = s.locale;
+    s.panel.host.lang = s.locale;
     const box = el('div', null, 'box');
     const head = el('header');
     head.append(el('strong', t('title')));
@@ -308,7 +309,7 @@
     info.append(feedback, el('div', t('feedbackHint')));
     bottom.append(languages, toggleFeedback);
     body.append(bottom, info);
-    s.calendar.content.replaceChildren(box);
+    s.panel.content.replaceChildren(box);
     if (languageFocused) languages.querySelector('.trigger').focus({preventScroll:true});
     if (collapseFocused) collapse.focus({preventScroll:true});
   }
@@ -335,13 +336,16 @@
     return card;
   }
 
-  function positionCalendar(s) {
+  function positionPanel(s) {
     if (!s.search?.isConnected) return;
     const bottom = Math.max(s.search.getBoundingClientRect().bottom, s.anchor.getBoundingClientRect().bottom);
     // A fixed search bar takes no space in the normal document flow.
     const top = Math.max(0, Math.ceil(bottom));
-    const { host, content } = s.calendar;
-    if (host.style.top !== top + 'px') host.style.top = top + 'px';
+    const { host, content } = s.panel;
+    if (host.style.top !== top + 'px') {
+      host.style.top = top + 'px';
+      if (s.history) host.style.setProperty('--top', top + 'px');
+    }
     // Sticky positioning stops at the end of X's short sidebar wrapper.
     const offset = Math.max(0, top - host.getBoundingClientRect().top);
     content.style.translate = offset ? '0 ' + offset + 'px' : '';
@@ -470,12 +474,12 @@
 
   function selectDay(s, day) {
     s.selected = day;
-    const previous = s.calendar.content.querySelector('.date-cell.selected');
+    const previous = s.panel.content.querySelector('.date-cell.selected');
     if (previous) {
       previous.classList.remove('selected');
       if (!previous.disabled) previous.setAttribute('aria-pressed', 'false');
     }
-    const cell = s.calendar.content.querySelector(`[data-day="${day}"]`);
+    const cell = s.panel.content.querySelector(`[data-day="${day}"]`);
     cell.classList.add('selected');
     if (!cell.disabled) cell.setAttribute('aria-pressed', 'true');
   }
@@ -567,18 +571,19 @@
     const search = side?.querySelector('[role="search"],[data-testid="SearchBox_Search_Input"]');
     if (search) {
       let anchor = search.closest('form,[role="search"]') || search;
-      // Place the calendar outside the fixed-height sticky search wrapper.
+      // Place the panel outside the fixed-height sticky search wrapper.
       for (let parent = anchor.parentElement; parent && parent !== side; parent = parent.parentElement) {
         if (parent.querySelector('section,aside,[data-testid="trend"],[data-testid="UserCell"]')) break;
         if (['sticky','fixed'].includes(getComputedStyle(parent).position)) anchor = parent;
       }
-      const host = s.calendar.host;
+      const host = s.panel.host;
       if (anchor.nextElementSibling !== host) anchor.after(host);
       if (s.anchor !== anchor || s.search !== search) {
+        restore(s.hiddenSide);
         s.anchor = anchor;
         s.search = search;
         host.style.cssText = 'position:sticky;z-index:2;pointer-events:none;display:flow-root;flex-shrink:0;width:100%;';
-        s.calendar.content.style.display = 'flow-root';
+        s.panel.content.style.display = 'flow-root';
         s.resize.disconnect();
         s.resize.observe(search);
         s.resize.observe(anchor);
@@ -588,14 +593,62 @@
       const surface = getComputedStyle(document.body).backgroundColor;
       const background = surface === 'rgba(0, 0, 0, 0)' ? 'Canvas' : surface;
       if (host.style.getPropertyValue('--surface') !== background) host.style.setProperty('--surface', background);
+      if (s.history) {
+        for (const node of s.hiddenSide.keys()) {
+          if (!side.contains(node)) {
+            const [display, priority] = s.hiddenSide.get(node);
+            node.style.setProperty('display', display, priority);
+            s.hiddenSide.delete(node);
+          }
+        }
+        // Keep the search path (including autocomplete) and suppress whole
+        // sibling blocks, even when X changes the cards or their ordering.
+        for (let branch = anchor; branch !== side; branch = branch.parentElement) {
+          for (const node of branch.parentElement.children) {
+            if (node === branch || node === host || node.matches('[role="listbox"]') || node.querySelector('[role="listbox"]')) continue;
+            if (node.style.display !== 'none') hide(node, s.hiddenSide);
+          }
+        }
+        positionPanel(s);
+        return;
+      }
       const modules = side.querySelectorAll('[data-testid="trend"],[data-testid="UserCell"],a[href^="/i/connect_people"],a[href="/explore/tabs/for-you"]');
       for (const node of modules) {
         if (node.closest('[role="search"],[role="listbox"]')) continue;
         const block = sidebarCard(node, side, search);
         if (!block.contains(search) && !block.contains(host)) hide(block, s.hiddenSide);
       }
-      positionCalendar(s);
+      positionPanel(s);
     }
+  }
+
+  function syncHistory(main) {
+    const active = /^\/home\/?$/.test(location.pathname);
+    if (home && (!active || !home.search?.isConnected)) {
+      home.resize.disconnect();
+      home.panel.host.remove();
+      restore(home.hiddenSide);
+      clearTimeout(home.midnight);
+      home = null;
+    }
+    if (!active) return;
+    if (!home) {
+      if (!document.querySelector('[data-testid="sidebarColumn"] :is([role="search"],[data-testid="SearchBox_Search_Input"])')) return;
+      const view = panel('xpc-history', 'closed');
+      home = { panel:view, locale:language(), hiddenSide:new Map(), resize:new ResizeObserver(updatePosition) };
+      home.history = PostHistory.create(view, el, button, home.locale);
+      function nextDay() {
+        const tomorrow = new Date();
+        tomorrow.setHours(24, 0, 0, 0);
+        home.midnight = setTimeout(() => { home.history.refresh(home.locale); nextDay(); }, tomorrow - Date.now());
+      }
+      nextDay();
+    }
+    if (home.locale !== language()) {
+      home.locale = language();
+      home.history.refresh(home.locale);
+    }
+    mount(home);
   }
 
   function sync() {
@@ -603,20 +656,22 @@
     const main = document.querySelector('[data-testid="primaryColumn"]');
     const name = main?.querySelector('[data-testid="UserName"]');
     const handle = location.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/)?.[1].toLowerCase();
-    const match = handle && name && Array.from(name.querySelectorAll('span')).some(
+    const match = handle && name && Array.from(name.querySelectorAll('span')).find(
       span => span.textContent.trim().toLowerCase() === '@' + handle);
     const valid = match && !name.querySelector('[data-testid="icon-lock"],[aria-label*="Protected"],[aria-label*="受保护"],[aria-label*="受保護"],[aria-label*="非公開"]');
     if (current && (!valid || current.handle !== handle || current.main !== main)) {
       cancelJump();
       clearTimeout(current.readTimer);
       current.resize.disconnect();
-      current.calendar.host.remove();
+      current.panel.host.remove();
       restore(current.hiddenSide);
       current = null;
     }
+    PostHistory.record(main, valid ? match : null);
+    syncHistory(main);
     if (!valid) return;
     if (!current) {
-      current = { handle, main, locale:language(), calendar:panel('xpc-calendar'),
+      current = { handle, main, locale:language(), panel:panel('xpc-calendar'),
         hiddenSide:new Map(), request:0, resize:new ResizeObserver(updatePosition) };
       query(current, shift(new Date(), 0));
     }
@@ -631,7 +686,8 @@
 
   let scheduled = false;
   function updatePosition() {
-    if (current) positionCalendar(current);
+    if (current) positionPanel(current);
+    if (home) positionPanel(home);
   }
   window.addEventListener('resize', updatePosition);
   window.addEventListener('scroll', updatePosition, { passive:true });
@@ -642,6 +698,7 @@
   }, { passive:true });
   document.addEventListener('visibilitychange', schedule);
   chrome.storage.onChanged?.addListener((changes, area) => {
+    if (area === 'local' && home && changes.postHistory) home.history.update(changes.postHistory.newValue);
     if (area === 'local' && changes[preferenceKey]) {
       preference = changes[preferenceKey].newValue;
       if (current && current.locale === language()) draw(current);
@@ -660,6 +717,7 @@
     });
   }
   new MutationObserver(schedule).observe(document.body, { childList:true, subtree:true });
+  new MutationObserver(schedule).observe(document.body, { attributes:true, attributeFilter:['style','class'] });
   new MutationObserver(schedule).observe(document.documentElement, { attributes:true, attributeFilter:['lang'] });
   chrome.runtime.onMessage.addListener(message => {
     if (message.type === 'navigate') schedule();

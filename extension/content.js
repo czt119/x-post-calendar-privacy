@@ -52,9 +52,10 @@
     .date-dot {width:4px;height:4px;background:transparent;border-radius:50%}
     .posts .date-dot {background:var(--blue)}
     .grid button.selected,.grid button.selected:enabled:hover {color:white;background:#1d9bf0}
-    .selected .date-dot {background:white}
-    .grid .today {outline:1px solid var(--blue);outline-offset:-1px}
+    .posts.selected .date-dot {background:white}
+    .grid .today {color:var(--blue);font-weight:700}
     .grid .unknown {background:#8797a420;opacity:.65}
+    .grid .selected {opacity:1;border-radius:50%}
     footer {margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}
     .jump-notice:not(:empty) {margin:8px 0 0;color:var(--muted);font-size:12px}
     @media(prefers-color-scheme:dark){:host{--muted:#96a5b4;--blue:#249ee5}}
@@ -402,6 +403,18 @@
     const post = id ? posts.find(item => item.id === id) : posts[0];
     if (!post) return;
     const token = activeJump = {};
+    holdReading(s);
+    try {
+      await locatePost(s, day, post, token);
+    } finally {
+      if (activeJump === token) {
+        activeJump = null;
+        holdReading(s);
+      }
+    }
+  }
+
+  async function locatePost(s, day, post, token) {
     const request = s.request;
     s.targetDay = day;
     s.targetId = post.id;
@@ -441,15 +454,7 @@
           !article.getClientRects().length) continue;
       s.jumpMissing = false;
       s.jumpNotice.textContent = '';
-      s.selected = day;
-      const previous = s.calendar.content.querySelector('.date-cell.selected');
-      if (previous) {
-        previous.classList.remove('selected');
-        previous.setAttribute('aria-pressed', 'false');
-      }
-      const cell = s.calendar.content.querySelector(`[data-day="${day}"]`);
-      cell.classList.add('selected');
-      cell.setAttribute('aria-pressed', 'true');
+      selectDay(s, day);
       const margin = article.style.getPropertyValue('scroll-margin-top');
       const priority = article.style.getPropertyPriority('scroll-margin-top');
       article.style.setProperty('scroll-margin-top', '72px', 'important');
@@ -463,6 +468,51 @@
     return false;
   }
 
+  function selectDay(s, day) {
+    s.selected = day;
+    const previous = s.calendar.content.querySelector('.date-cell.selected');
+    if (previous) {
+      previous.classList.remove('selected');
+      if (!previous.disabled) previous.setAttribute('aria-pressed', 'false');
+    }
+    const cell = s.calendar.content.querySelector(`[data-day="${day}"]`);
+    cell.classList.add('selected');
+    if (!cell.disabled) cell.setAttribute('aria-pressed', 'true');
+  }
+
+  function holdReading(s) {
+    clearTimeout(s.readTimer);
+    s.pendingDay = null;
+    s.holdY = window.scrollY;
+  }
+
+  function followReading(s, date) {
+    if (activeJump || s.holdY !== undefined || s.picker) return;
+    const day = date && key(date);
+    if (day === s.pendingDay) return;
+    clearTimeout(s.readTimer);
+    s.pendingDay = day;
+    if (!date || day === s.selected) return;
+    // Only switch after the same day has stayed near the reading line briefly.
+    s.readTimer = setTimeout(() => {
+      s.pendingDay = null;
+      if (current !== s || s.picker || document.hidden || s.state !== 'partial') return;
+      s.targetDay = null;
+      s.targetId = null;
+      s.jumpMissing = false;
+      const month = shift(date, 0);
+      if (+month !== +s.month) {
+        s.month = month;
+        s.selected = day;
+        updateLocalDays(s);
+      } else {
+        selectDay(s, day);
+        s.jumpNotice.textContent = '';
+        renderTargets(s);
+      }
+    }, 100);
+  }
+
   function updateLocalDays(s) {
     s.interval = range(s.month);
     s.days = group(s.records.values(), s.handle, s.interval);
@@ -470,8 +520,11 @@
   }
 
   async function recordVisible(s) {
+    if (document.hidden || s.state !== 'partial') return;
     try {
-      if (await LocalHistory.collect(s) && current === s && s.state === 'partial') {
+      const { posts, readingDate } = LocalHistory.visible(s);
+      followReading(s, readingDate);
+      if (await LocalHistory.collect(s, posts) && current === s && s.state === 'partial') {
         updateLocalDays(s);
       }
     } catch {
@@ -482,6 +535,7 @@
   }
 
   async function query(s, month) {
+    if (s.month) holdReading(s);
     s.selected = null;
     s.targetDay = null;
     s.jumpMissing = false;
@@ -553,6 +607,8 @@
       span => span.textContent.trim().toLowerCase() === '@' + handle);
     const valid = match && !name.querySelector('[data-testid="icon-lock"],[aria-label*="Protected"],[aria-label*="受保护"],[aria-label*="受保護"],[aria-label*="非公開"]');
     if (current && (!valid || current.handle !== handle || current.main !== main)) {
+      cancelJump();
+      clearTimeout(current.readTimer);
       current.resize.disconnect();
       current.calendar.host.remove();
       restore(current.hiddenSide);
@@ -580,7 +636,9 @@
   window.addEventListener('resize', updatePosition);
   window.addEventListener('scroll', updatePosition, { passive:true });
   window.addEventListener('scroll', () => {
-    if (current) schedule();
+    if (!current) return;
+    if (window.scrollY !== current.holdY) current.holdY = undefined;
+    schedule();
   }, { passive:true });
   document.addEventListener('visibilitychange', schedule);
   chrome.storage.onChanged?.addListener((changes, area) => {

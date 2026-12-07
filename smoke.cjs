@@ -143,6 +143,8 @@ const {chromium} = require('playwright');
     });
     await checkGap();
     await page.evaluate(() => window.scrollTo(0, 0));
+    await cal.locator('.selected.posts').waitFor();
+    await cal.getByText('本月',{exact:true}).click();
     await cal.getByLabel('上个月').click();
     await cal.locator('.posts').first().click();
     const selected = cal.locator('button.selected');
@@ -267,6 +269,8 @@ const {chromium} = require('playwright');
       await missingPost.waitFor({state:'hidden'});
       const loaded = await page.locator('article').getByText('已加载原帖',{exact:true}).boundingBox();
       assert(loaded.y >= 0 && loaded.y <= 120);
+      await cal.getByText('本月',{exact:true}).click();
+      await selected.waitFor({state:'detached'});
       await page.evaluate(() => {
         const target = document.querySelector('a[href="/alice/status/105"]').closest('article');
         const older = target.cloneNode(true);
@@ -286,8 +290,44 @@ const {chromium} = require('playwright');
       await page.locator('article').getByText('已加载原帖',{exact:true}).waitFor({timeout:4000});
       await page.waitForFunction(() => Math.abs(document.querySelector('a[href="/alice/status/105"]').closest('article').getBoundingClientRect().top - 72) < 2, null, {timeout:4000});
       assert.equal(page.url(),'https://x.com/alice');
+      // X mounts the row before the extension's next retry confirms its ID.
+      await selected.waitFor();
       console.log('Local filtering, scroll position, persistence and in-page retry OK');
     }
+    const days = await page.evaluate(() => {
+      const feed = document.querySelector('section[role=region]');
+      feed.replaceChildren();
+      window.scrollTo(0, 0);
+      const now = new Date();
+      return [[-3,1],[-1,3],[-1,2],[-2,28]].map(([offset,day], i) => {
+        const date = new Date(now.getFullYear(), now.getMonth()+offset, day, 12);
+        feed.insertAdjacentHTML('beforeend', `<article data-testid="tweet" style="height:${i ? 300 : 270}px">
+          ${i ? '' : '<div data-testid="socialContext">Pinned</div>'}
+          <a href="/alice/status/${200+i}"><time datetime="${date.toISOString()}">日期</time></a>
+          <div data-testid="tweetText">联动测试${i}</div></article>`);
+        return [date.getFullYear(),date.getMonth()+1,day].map(n=>String(n).padStart(2,'0')).join('-');
+      });
+    });
+    async function readAt(y, index) {
+      await page.evaluate(top => window.scrollTo(0, top), y);
+      await cal.locator(`.selected.posts[data-day="${days[index]}"]`).waitFor();
+      assert.equal(await selected.count(), 1);
+    }
+    await readAt(10, 1); // The pinned post covers the reading line.
+    await readAt(320, 1); // The center of the screen already shows the next post.
+    await readAt(420, 2);
+    await readAt(720, 3);
+    await cal.getByText('本月',{exact:true}).click();
+    await page.evaluate(() => document.querySelector('section[role=region]').append('更新'));
+    await page.waitForTimeout(200);
+    assert.equal(await selected.count(),0);
+    assert.equal(await cal.locator('.nav .trigger').last().textContent(),(new Date().getMonth()+1)+'月');
+    await readAt(420, 2);
+    await page.locator('article').nth(1).evaluate(row => {row.style.height='100px'});
+    await cal.locator(`[data-day="${days[1]}"]`).click();
+    await page.waitForTimeout(200);
+    assert.equal(await selected.getAttribute('data-day'),days[1]);
+    console.log('Reading line, pinned post, manual month and bidirectional month sync OK');
     await page.evaluate(()=>{history.pushState({},'', '/bob');document.querySelector('span').textContent='@bob'});
     await cal.locator('.selected').waitFor({state:'detached'});
     await cal.getByText('发帖日历', {exact:true}).waitFor();

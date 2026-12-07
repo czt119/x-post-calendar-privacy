@@ -45,17 +45,35 @@ const LocalHistory = (() => {
     return { id:match[2], author_id:handle, created_at:time.dateTime, text:text || '', media_only:!text };
   }
 
-  async function collect(s) {
-    if (s.paused || s.saving || document.hidden || s.state !== 'partial') return;
+  function visible(s) {
     const oldest = CalendarData.range(CalendarData.shift(new Date(), -12)).start;
-    const additions = {};
+    const posts = [];
+    const line = innerHeight / 3;
+    let nearest = Infinity;
+    let readingDate = null;
     for (const article of s.main.querySelectorAll('section article[data-testid="tweet"]')) {
       const rect = article.getBoundingClientRect();
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) continue;
       const post = extract(article, s.handle);
       if (!post || Date.parse(post.created_at) < oldest) continue;
-      const previous = s.records.get(post.id);
       post.anchorY = Math.round(window.scrollY + rect.top);
+      posts.push(post);
+      // Pinned posts remain in history but should not move the calendar.
+      if (article.querySelector('[data-testid="socialContext"]')) continue;
+      const distance = Math.max(rect.top - line, line - rect.bottom, 0);
+      if (distance < nearest) {
+        nearest = distance;
+        readingDate = new Date(post.created_at);
+      }
+    }
+    return { posts, readingDate };
+  }
+
+  async function collect(s, visiblePosts) {
+    if (s.paused || s.saving) return;
+    const additions = {};
+    for (const post of visiblePosts) {
+      const previous = s.records.get(post.id);
       if (previous?.text === post.text && previous.anchorY === post.anchorY) continue;
       additions[prefix(s.handle) + post.id] = post;
     }
@@ -71,5 +89,5 @@ const LocalHistory = (() => {
     }
   }
 
-  return { enabled, setEnabled, read, collect, modeKey };
+  return { enabled, setEnabled, read, visible, collect, modeKey };
 })();

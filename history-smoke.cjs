@@ -38,12 +38,29 @@ module.exports = async function checkHistory(ctx, page, cdp) {
   await host.waitFor();
   assert(await page.locator('.premium').isHidden());
   assert.deepEqual(await ids(), []);
+  const edited = article(11, '<div data-testid="tweetText">已编辑的内容</div>')
+    .replace('/status/11"', '/status/11/history"');
+  await go('/alice/status/11/history', edited);
+  await go('/alice/status/22', edited);
+  await go('/alice/status/11', edited.replace('/status/11/history', '/status/11/analytics'));
+  await go('/home');
+  assert.deepEqual(await ids(), []);
+  await go('/alice/status/11', edited);
+  await until(async () => (await read())?.entries[0]?.edited === true);
+  assert.equal((await read()).entries[0].preview, '已编辑的内容');
+  assert.deepEqual(await ids(), ['11']);
+  await go('/home');
   await go('/alice/status/11?s=20');
-  await until(async () => (await ids())[0] === '11');
+  await until(async () => (await read()).entries[0]?.preview?.startsWith('准备开始'));
+  assert.equal((await read()).entries[0].edited, undefined);
   assert(await page.locator('.premium').isVisible());
   assert.equal((await read()).entries[0].preview, '准备开始做视频了 今天终于剪完了第一期，明天发出来。');
-  await go('/morning/status/12/video/1');
+  await go('/alice/status/12', article(12, '<div data-testid="tweetText">' + '🌿'.repeat(160) + '不应保存</div>'));
   await until(async () => (await ids())[0] === '12');
+  assert.equal((await read()).entries[0].preview, '🌿'.repeat(160));
+  await go('/home');
+  await go('/morning/status/12/video/1');
+  await until(async () => (await read()).entries[0].media === 'video');
   assert.equal((await read()).entries[0].media, 'video');
   await go('/forest/status/13/photo/1', '<div role="dialog">' + feed + '</div>');
   await until(async () => (await ids())[0] === '13');
@@ -135,7 +152,8 @@ module.exports = async function checkHistory(ctx, page, cdp) {
   await until(async () => !(await read()).paused);
   await worker.evaluate(async () => {
     const {postHistory} = await chrome.storage.local.get('postHistory');
-    postHistory.entries = Array.from({length:1000}, (_,i) => ({...postHistory.entries[0], id:String(100+i), visited:Date.now()-172800000}));
+    const { day, offset, ...legacy } = postHistory.entries[0];
+    postHistory.entries = Array.from({length:1000}, (_,i) => ({...legacy, id:String(100+i), visited:Date.now()-172800000}));
     await chrome.storage.local.set({postHistory});
   });
   await other.bringToFront();
@@ -210,15 +228,160 @@ module.exports = async function checkHistory(ctx, page, cdp) {
   assert(await inspect(root => {const list = root.querySelector('.entries');return list.scrollHeight > list.clientHeight}));
   await click('.more');
   assert.equal(await inspect(root => root.querySelectorAll('.entry').length),20);
+  const savedScroll = await inspect(root => root.querySelector('.entries').scrollTop);
+  assert(savedScroll > 0);
+  // Recreate the native search dropdown inside a lower stacking context.
+  // Recent searches may be a plain list, and Escape can leave the field focused.
+  const native = page.locator('.search input');
+  await page.evaluate(() => {
+    const bar = document.querySelector('.search');
+    bar.style.zIndex = '0';
+    const input = bar.querySelector('input');
+    input.setAttribute('role','combobox');
+    const menu = document.createElement('div');
+    menu.id = 'typeaheadDropdown-10';
+    menu.style.cssText = 'position:fixed;top:62px;width:350px;height:280px;background:white';
+    menu.innerHTML = '<button type="button" style="margin:70px 20px">Recent</button>';
+    menu.hidden = true;
+    bar.append(menu);
+    input.onfocus = () => { menu.hidden = false; };
+    input.oninput = () => { menu.firstChild.textContent = input.value; };
+    input.onkeydown = event => { if (event.key === 'Escape') menu.hidden = true; };
+    menu.firstChild.onclick = () => { input.value = 'selected'; menu.remove(); };
+  });
+  await native.click();
+  await host.waitFor({state:'hidden'});
+  await page.keyboard.press('Escape');
+  await until(filtersVisible);
+  assert(await native.evaluate(input => input === document.activeElement));
+  await native.evaluate(input => input.blur());
+  await native.click();
+  await native.fill('calendar');
+  await host.waitFor({state:'hidden'});
+  await page.locator('#typeaheadDropdown-10 button').click();
+  assert.equal(await native.inputValue(),'selected');
+  await until(filtersVisible);
+  assert.equal(await inspect(root => root.querySelector('.entries').scrollTop),savedScroll);
+  assert.equal(await inspect(root => root.querySelectorAll('.entry').length),20);
+  // A reused, previously suppressed sidebar wrapper must not hide suggestions.
+  await page.locator('.premium').evaluate(node => {
+    node.innerHTML = '<div role="listbox" style="position:fixed;top:60px;width:350px;height:240px">Suggestions</div>';
+  });
+  await host.waitFor({state:'hidden'});
+  assert(await page.locator('.premium [role=listbox]').isVisible());
+  await page.locator('.premium').evaluate(node => { node.textContent = 'Premium'; });
+  await until(filtersVisible);
+  assert(await page.locator('.premium').isHidden());
+  console.log('Native X search dropdown, Escape, suggestion click and history restoration OK');
+  await click('.toggle-calendar');
+  await click('.grid .today');
+  assert.equal(await inspect(root => root.querySelectorAll('.entry').length),1);
+  await click('.day-chip');
+  assert.equal(await inspect(root => root.querySelectorAll('.entry').length),20);
+  assert.equal(await inspect(root => root.querySelector('.entries').scrollTop),savedScroll);
   await click('.actions');
   page.once('dialog', d => d.dismiss());
   await click('.options .danger');
   assert.equal((await ids()).length,1000);
+  // Include a match outside the first 200 rows and a repeated post on two days.
+  await worker.evaluate(async () => {
+    const {postHistory} = await chrome.storage.local.get('postHistory');
+    const now = new Date();
+    const earlier = +new Date(now.getFullYear(), now.getMonth()-1, 2, 21, 36);
+    const sample = {...postHistory.entries[0], handle:'Lin', name:'林夏', id:'98765',
+      preview:'预览'.repeat(70) + ' 城市步行路线 AI', visited:+now};
+    const entries = [sample, ...postHistory.entries.slice(1,201)];
+    for (let i=0; i<23; i++) {
+      const {day, offset, ...old} = sample;
+      entries.push({...old, id:i ? String(8000+i) : sample.id, visited:earlier-i*1000,
+        preview:i ? '路线' + i : sample.preview});
+    }
+    await chrome.storage.local.set({postHistory:{entries, paused:false}});
+  });
+  await until(() => inspect(root => root.querySelector('.author span').textContent === '@Lin'));
+  await click('.toggle-search');
+  await inspect(root => {
+    const input = root.querySelector('.search input');
+    input.dispatchEvent(new CompositionEvent('compositionstart'));
+    input.value = 'buxing';
+    input.dispatchEvent(new InputEvent('input', {isComposing:true}));
+  });
+  assert.equal(await inspect(root => root.querySelectorAll('.entry').length),20);
+  await inspect(root => {
+    const input = root.querySelector('.search input');
+    input.value = '';
+    input.dispatchEvent(new CompositionEvent('compositionend'));
+  });
+  await page.keyboard.insertText('@liN 步行 ai');
+  assert.equal(await inspect(root => root.querySelectorAll('.entry').length),1);
+  assert.equal(await inspect(root => root.querySelector('.preview mark').textContent),'步行');
+  assert(await inspect(root => root.querySelector('.preview').textContent.startsWith('…')));
+  let confirmMessage;
+  page.once('dialog', d => { confirmMessage = d.message(); return d.dismiss(); });
+  await click('.remove');
+  assert.match(confirmMessage,/2 个不同日期/);
+  assert.equal((await ids()).filter(id => id === '98765').length,2);
+  await click('.toggle-calendar');
+  assert.equal(await inspect(root => root.querySelectorAll('.grid .posts').length),1);
+  if (process.env.HISTORY_CALENDAR_SCREENSHOT) await host.screenshot({path:process.env.HISTORY_CALENDAR_SCREENSHOT});
+  await page.setViewportSize({width:viewport.width,height:490});
+  for (const [lang, title] of [['en','Browsing history'], ['zh-TW','瀏覽紀錄'], ['ja','閲覧履歴'], ['zh-CN','浏览历史']]) {
+    await page.evaluate(lang => {
+      document.documentElement.lang = lang;
+      document.body.style.cssText = lang === 'zh-CN' ? '' : 'background:#15202b;color:white';
+    }, lang);
+    await until(async () => await inspect(root => root.querySelector('strong').innerText) === title);
+    assert(await inspect(root => {
+      const cal = root.querySelector('.history-calendar');
+      return cal.scrollHeight > cal.clientHeight && cal.scrollWidth === cal.clientWidth &&
+        root.querySelector('.box').getBoundingClientRect().bottom <= innerHeight &&
+        cal.querySelector('.posts').getAttribute('aria-label').includes('1');
+    }));
+  }
+  await page.setViewportSize(viewport);
+  await click('.nav .arrow');
+  assert.equal(await inspect(root => root.querySelector('.grid .posts .date-number').innerText),'2');
+  for (let i = 0; i < 6; i++) {
+    if (await inspect(root => root.activeElement?.matches('.grid .posts'))) break;
+    await page.keyboard.press('Tab');
+  }
+  const focusedDay = await inspect(root => [root.activeElement.className, root.activeElement.title,
+    root.querySelector('.history-calendar .note').textContent]);
+  assert.match(focusedDay[0], /date-cell posts/);
+  assert.equal(focusedDay[2], focusedDay[1]);
+  await page.keyboard.press('Enter');
+  assert(await inspect(root => root.querySelector('.history-calendar').hidden));
+  assert.equal(await inspect(root => root.querySelector('time').innerText),'21:36');
+  assert.equal(await inspect(root => root.querySelector('.summary span').textContent),'1 条');
+  if (process.env.HISTORY_DAY_SCREENSHOT) await host.screenshot({path:process.env.HISTORY_DAY_SCREENSHOT});
+  await click('[data-kind=profile]');
+  assert(await inspect(root => !!root.querySelector('.empty') && !root.querySelector('.day-chip').hidden));
+  await click('[data-kind=post]');
+  await click('.clear-search');
+  assert.equal(await inspect(root => root.querySelector('.summary span').textContent),'23 条');
+  await click('.more');
+  await click('.more');
+  assert.equal(await inspect(root => root.querySelectorAll('.entry').length),23);
+  assert(await inspect(root => !root.querySelector('.more')));
+  await click('.search input');
+  await page.keyboard.insertText('步行');
+  await click('.remove');
+  await until(() => inspect(root => !!root.querySelector('.empty')));
+  assert.equal((await ids()).filter(id => id === '98765').length,1);
+  await click('.empty + .more');
+  assert.equal(await inspect(root => root.querySelectorAll('.entry').length),1);
+  assert.equal(await inspect(root => root.querySelector('.search input').value),'步行');
+  await click('.toggle-calendar');
+  await page.keyboard.press('Escape');
+  assert(await inspect(root => root.querySelector('.history-calendar').hidden));
+  assert.equal(await page.evaluate(() => scrollY),900);
+  console.log('Search, highlight, date counts, navigation, pagination and day-only deletion OK');
   await click('.actions');
   page.once('dialog', d => d.accept());
   await click('.options .danger');
   await until(async () => (await ids()).length === 0);
   await until(() => inspect(root => !!root.querySelector('.empty')));
+  assert(await inspect(root => root.querySelector('.search').hidden && root.querySelector('[data-kind=all]').getAttribute('aria-pressed') === 'true'));
   assert(await worker.evaluate(async () => !!(await chrome.storage.local.get('post:alice:105'))['post:alice:105']));
   console.log('Mixed history, filters, legacy entries, media, pause, cross-tab updates, 1000-entry limit and clearing OK');
 };

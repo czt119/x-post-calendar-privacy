@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_name__",
   "description": "__MSG_description__",
-  "version": "1.1.2",
+  "version": "1.2.2",
   "default_locale": "en",
   "permissions": [
     "webNavigation",
@@ -20,6 +20,7 @@
         "calendar.js",
         "language.js",
         "local.js",
+        "history-data.js",
         "history.js",
         "content.js"
       ],

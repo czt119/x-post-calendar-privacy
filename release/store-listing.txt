@@ -1,4 +1,4 @@
-X 发帖日历  |  Chrome Web Store  |  1.1.1
+X 发帖日历  |  Chrome Web Store  |  1.2.2
 
 简体中文
 ━━━━━━━━━━━━━━━━━━━━
@@ -12,6 +12,8 @@ X 发帖日历
 记得一条帖子是上周五发布的，却想不起关键词？打开作者的 X 主页，翻到帖子发布的月份，点击带圆点的日期，就能找回已记录的帖子。
 
 • 首页浏览历史会取代搜索框下方的侧栏卡片。可按“全部 / 用户 / 帖子”筛选。进入公开个人主页只记录用户，打开帖子、回复、大图或视频详情会记录对应帖子。
+• 点击放大镜，在本机搜索昵称、@用户名和最多 160 个字符的帖子预览。用空格组合关键词，例如「@lin 步行」。点击日历，蓝点标出符合条件的浏览日期。选日后右侧显示当天的浏览时间。
+• 同一项每天只记最后一次，跨天分别保留。不限日期时每项仅显示最近一次匹配。选日后点击记录旁的 × 只删除当天这条记录。不限日期时删除该项所有日期的记录，涉及多天时需确认。
 • 历史默认开启，最多保留 1,000 条，可单条删除、清空或暂停。共用 Chrome 配置的 X 账号会共用历史。
 • 个人主页日历边浏览边记录。向下滚动时，日历会记录进入屏幕的可识别原创帖，并按本地时区归入发布日期。
 • 同一天有多条帖子？展开列表，根据发布时间和文字预览选择。日历会尝试在原页面定位，定位失败时可在新标签页打开原帖。
@@ -22,7 +24,7 @@ X 发帖日历
 使用提示
 在桌面版 x.com 打开公开个人主页，确保窗口足够宽，能看到右侧搜索框。日历会显示在搜索框下方，并隐藏部分趋势和推荐卡片。安装后请刷新已打开的页面。
 
-日历覆盖最近一年，仅显示浏览时识别到的帖子，无法补齐安装前的浏览历史。没有圆点表示没有记录。页面布局、截断文字等可能影响识别。
+个人主页日历覆盖最近一年，仅显示浏览时识别到的帖子，无法补齐安装前的浏览历史。没有圆点表示没有记录。页面布局、截断文字等可能影响识别。
 
 本扩展由独立开发者维护，与 X 无隶属关系。
 
@@ -40,7 +42,9 @@ Find a post by date or pick up where you left off on X.
 Lost a post after refreshing your feed? Open Browsing history on X Home. Remember who wrote it and roughly when? Use the calendar on their public profile.
 
 🕘 Browsing History on Home
-Filter by All, Users, or Posts to find a profile you visited or a post you opened. Entries are grouped by the day you visited, with the most recent first. Reopening an item moves it to the top without creating a duplicate.
+Filter by All, Users, or Posts to find a profile you visited or a post you opened. Entries are grouped by the day you visited, with the most recent first. Each item counts once per local day, at its last visit. Without a date filter, only the latest match for each item appears.
+
+Select the magnifying glass to search names, @handles and up to 160 characters of post preview locally. Combine terms with spaces, as in “@lin walks”. Open the calendar to see matching visit dates marked with blue dots. Choose a day to see visit times on the right.
 
 Clicking an avatar or name to visit a public profile adds only the user to your history. Opening a post, reply, photo, or video in detail adds the corresponding post. Simply scrolling through Home adds nothing.
 
@@ -51,7 +55,7 @@ On public profiles, the calendar records original posts as they come into view. 
 See how many original posts the calendar recorded for the selected month and how many days those posts were published on.
 
 ⏸️ Control What You Save
-Use the ··· menu in Browsing history to pause or resume recording, or clear the entire list. Hover over an entry and click × to remove just that item. Each profile’s calendar has its own pause control. Clearing Home history leaves your calendars intact.
+Use the ··· menu in Browsing history to pause or resume recording, or clear the entire list. Select × beside an entry to remove it for the selected day. With no date selected, removal covers all days for that item, with confirmation if multiple days are affected. Each profile’s calendar has its own pause control. Clearing Home history leaves your calendars intact.
 
 🔒 Local Storage
 Records stay in your current Chrome profile. The extension does not sync them across devices or send them to the developer. X accounts that share a Chrome profile also share these records.
@@ -69,8 +73,8 @@ HOW TO USE
 
 THINGS TO KNOW
 
-• Home history keeps up to 1,000 distinct profiles and posts combined. Profile entries show your visit time. Post entries show the original publication time.
-• The calendar covers the past 12 months and uses your local time zone. It only includes original posts the extension could identify while you browsed.
+• Home history keeps up to 1,000 daily entries across profiles and posts. In the default list, profile entries show your visit time. Post entries show the publication time or, for edited posts, the last edit time.
+• The profile calendar covers the past 12 months and uses your local time zone. It only includes original posts the extension could identify while you browsed.
 • An unmarked date means the calendar has no record for that day. The author may still have posted.
 • The extension cannot recover visits from before installation or fetch a profile’s complete posting history.
 • Browsing history replaces the cards below Search on Home. On public profiles, the calendar hides some recommendations and trends.

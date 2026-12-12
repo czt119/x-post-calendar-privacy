@@ -183,9 +183,64 @@
   }
 
   document.addEventListener('pointerdown', event => {
+    if (home && !event.composedPath().includes(home.panel.host)) home.history.closeCalendar();
     const picker = current?.picker;
     if (picker && !event.composedPath().includes(picker.menu) && !event.composedPath().includes(picker.trigger)) closePicker(current);
   }, true);
+
+  function renderMonth(body, s, min, change, describe, choose) {
+    const t = name => text(s.locale, name);
+    const now = new Date();
+    const max = shift(now, 0);
+    const year = s.month.getFullYear();
+    const month = s.month.getMonth();
+    const nav = el('div', null, 'nav');
+    const prev = button('', () => change(shift(s.month, -1)), 'arrow');
+    const next = button('', () => change(shift(s.month, 1)), 'arrow');
+    prev.setAttribute('aria-label', t('prev'));
+    next.setAttribute('aria-label', t('next'));
+    prev.disabled = s.month <= min;
+    next.disabled = s.month >= max;
+    const months = Array.from({length:12}, (_, i) => i + 1);
+    const availableMonths = months.filter(n => {
+      const date = new Date(year, n - 1, 1);
+      return date >= min && date <= max;
+    });
+    const years = Array.from({ length:max.getFullYear() - min.getFullYear() + 1 }, (_, i) => min.getFullYear() + i);
+    nav.append(prev, selector(s, 'year', years, year, y => {
+      const date = new Date(y, month, 1);
+      change(date < min ? min : date > max ? max : date);
+    }), selector(s, 'month', months, month + 1, m => change(new Date(year, m - 1, 1)), availableMonths), next);
+    const reset = button(t('thisMonth'), () => change(max), 'link');
+    reset.style.marginLeft = 'auto';
+    nav.append(reset);
+    body.append(nav);
+    const grid = el('div', null, 'grid');
+    const weekday = new Intl.DateTimeFormat(s.locale, { weekday:'short' });
+    const dateLabel = new Intl.DateTimeFormat(s.locale, { dateStyle:'long' });
+    for (let n = 1; n <= 7; n++) grid.append(el('span', weekday.format(new Date(2024, 0, n)), 'weekday'));
+    for (let i = 0; i < (s.month.getDay() + 6) % 7; i++) grid.append(el('i'));
+    const last = new Date(year, month + 1, 0).getDate();
+    for (let n = 1; n <= last; n++) {
+      const date = new Date(year, month, n);
+      const day = key(date);
+      const { type, label } = describe(date, day);
+      const cell = button(null, () => choose(day));
+      cell.dataset.day = day;
+      cell.classList.add('date-cell', type);
+      const dot = el('span', null, 'date-dot');
+      dot.setAttribute('aria-hidden', 'true');
+      cell.append(el('span', n, 'date-number'), dot);
+      cell.title = dateLabel.format(date) + ' · ' + label;
+      cell.setAttribute('aria-label', cell.title);
+      cell.disabled = type !== 'posts';
+      if (!cell.disabled) cell.setAttribute('aria-pressed', String(day === s.selected));
+      cell.classList.toggle('today', day === key(now));
+      cell.classList.toggle('selected', day === s.selected);
+      grid.append(cell);
+    }
+    body.append(grid);
+  }
 
   function draw(s) {
     const active = s.panel.host.shadowRoot.activeElement;
@@ -209,57 +264,10 @@
     body.id = 'xpc-calendar-body';
     body.hidden = Boolean(s.collapsed);
     box.append(body);
-    const now = new Date();
-    const min = shift(now, -12);
-    const max = shift(now, 0);
-    const year = s.month.getFullYear();
-    const month = s.month.getMonth();
-    const nav = el('div', null, 'nav');
-    const prev = button('', () => query(s, shift(s.month, -1)), 'arrow');
-    const next = button('', () => query(s, shift(s.month, 1)), 'arrow');
-    prev.setAttribute('aria-label', t('prev'));
-    next.setAttribute('aria-label', t('next'));
-    prev.disabled = s.month <= min;
-    next.disabled = s.month >= max;
-    const months = Array.from({length:12}, (_, i) => i + 1);
-    const availableMonths = months.filter(n => {
-      const date = new Date(year, n - 1, 1);
-      return date >= min && date <= max;
-    });
-    const years = [min.getFullYear(), max.getFullYear()];
-    nav.append(prev, selector(s, 'year', years, year, y => {
-      const date = new Date(y, month, 1);
-      query(s, date < min ? min : date > max ? max : date);
-    }), selector(s, 'month', months, month + 1, m => query(s, new Date(year, m - 1, 1)), availableMonths), next);
-    const reset = button(t('thisMonth'), () => query(s, max), 'link');
-    reset.style.marginLeft = 'auto';
-    nav.append(reset);
-    body.append(nav);
-    const grid = el('div', null, 'grid');
-    const weekday = new Intl.DateTimeFormat(s.locale, { weekday:'short' });
-    const dateLabel = new Intl.DateTimeFormat(s.locale, { dateStyle:'long' });
-    for (let n = 1; n <= 7; n++) grid.append(el('span', weekday.format(new Date(2024, 0, n)), 'weekday'));
-    for (let i = 0; i < (s.month.getDay() + 6) % 7; i++) grid.append(el('i'));
-    const last = new Date(year, month + 1, 0).getDate();
-    for (let n = 1; n <= last; n++) {
-      const date = new Date(year, month, n);
-      const day = key(date);
+    renderMonth(body, s, shift(new Date(), -12), month => query(s, month), date => {
       const type = status(date, s.interval, s.days, s.state);
-      const cell = button(null, () => jumpToDay(s, day));
-      cell.dataset.day = day;
-      cell.classList.add('date-cell', type);
-      const dot = el('span', null, 'date-dot');
-      dot.setAttribute('aria-hidden', 'true');
-      cell.append(el('span', n, 'date-number'), dot);
-      cell.title = dateLabel.format(date) + ' · ' + t(type);
-      cell.setAttribute('aria-label', cell.title);
-      cell.disabled = type !== 'posts';
-      if (!cell.disabled) cell.setAttribute('aria-pressed', String(day === s.selected));
-      cell.classList.toggle('today', day === key(now));
-      cell.classList.toggle('selected', day === s.selected);
-      grid.append(cell);
-    }
-    body.append(grid);
+      return { type, label:t(type) };
+    }, day => jumpToDay(s, day));
     const foot = el('footer');
     foot.setAttribute('role', 'status');
     if (s.state === 'error') {
@@ -578,6 +586,28 @@
   }
 
   const searchSelector = '[data-testid="sidebarColumn"] :is([role="search"],[data-testid="SearchBox_Search_Input"])';
+  const popupSelector = '[role="listbox"],[id^="typeaheadDropdown-"],[data-testid="typeaheadDropdown"]';
+  const searchUI = '[role="search"],[data-testid="SearchBox_Search_Input"],' + popupSelector;
+
+  function searchPopupOpen(side, search) {
+    const field = search.querySelector('[role="combobox"],input') || search;
+    const popups = new Set(side.querySelectorAll(popupSelector));
+    // X can render suggestions outside the sidebar and link them to the input.
+    for (const attr of ['aria-controls', 'aria-owns']) {
+      const ids = field.getAttribute(attr);
+      if (ids) for (const id of ids.split(/\s+/)) {
+        const popup = document.getElementById(id);
+        if (popup) popups.add(popup);
+      }
+    }
+    for (const popup of popups) {
+      if (popup.getAttribute('aria-hidden') === 'true' || !popup.checkVisibility({visibilityProperty:true})) continue;
+      const rect = popup.getBoundingClientRect();
+      if (rect.width && rect.height && rect.top < innerHeight && rect.bottom > 0) return true;
+    }
+    return false;
+  }
+
   function mount(s, search = document.querySelector(searchSelector)) {
     if (search) {
       const side = search.closest('[data-testid="sidebarColumn"]');
@@ -604,6 +634,11 @@
         s.resize.observe(anchor);
         s.resize.observe(host);
         s.resize.observe(s.history ? side : host.parentElement);
+        if (s.history) {
+          s.searchChanges.disconnect();
+          s.searchChanges.observe(side, { subtree:true, attributes:true,
+            attributeFilter:['aria-expanded','aria-controls','aria-owns','aria-hidden','hidden','style','class'] });
+        }
       }
       const surface = getComputedStyle(document.body).backgroundColor;
       const background = surface === 'rgba(0, 0, 0, 0)' ? 'Canvas' : surface;
@@ -611,7 +646,7 @@
       if (s.history) {
         host.style.color = getComputedStyle(side).color;
         for (const node of s.hiddenSide.keys()) {
-          if (!side.contains(node) || node.contains(search) || node.querySelector('[role="search"],[data-testid="SearchBox_Search_Input"]')) {
+          if (!side.contains(node) || node.contains(search) || node.matches(searchUI) || node.querySelector(searchUI)) {
             const [display, priority] = s.hiddenSide.get(node);
             node.style.setProperty('display', display, priority);
             s.hiddenSide.delete(node);
@@ -621,11 +656,13 @@
         // sibling blocks, even when X changes the cards or their ordering.
         for (let branch = anchor; branch !== side; branch = branch.parentElement) {
           for (const node of branch.parentElement.children) {
-            if (node === branch || node.matches('[role="listbox"],[role="search"]') ||
-                node.querySelector('[role="listbox"],[role="search"],[data-testid="SearchBox_Search_Input"]')) continue;
+            if (node === branch || node.matches(searchUI) || node.querySelector(searchUI)) continue;
             if (node.style.display !== 'none') hide(node, s.hiddenSide);
           }
         }
+        // The fixed history panel sits above X's stacking context. Keep its
+        // scroll position and filters, but yield painting and hits to search.
+        host.style.visibility = searchPopupOpen(side, search) ? 'hidden' : '';
         positionPanel(s);
         return;
       }
@@ -643,6 +680,7 @@
     const active = /^\/home\/?$/.test(location.pathname);
     if (home && !active) {
       home.resize.disconnect();
+      home.searchChanges.disconnect();
       home.panel.host.remove();
       restore(home.hiddenSide);
       clearTimeout(home.midnight);
@@ -657,6 +695,7 @@
     if (!search) {
       if (home) {
         home.panel.host.style.display = 'none';
+        home.searchChanges.disconnect();
         home.search = null;
         if (home.hiddenSide.size) schedule();
         restore(home.hiddenSide);
@@ -665,8 +704,9 @@
     }
     if (!home) {
       const view = panel('xpc-history', 'closed');
-      home = { panel:view, locale:language(), hiddenSide:new Map(), resize:new ResizeObserver(schedule) };
-      home.history = PostHistory.create(view, el, button, home.locale);
+      home = { panel:view, locale:language(), hiddenSide:new Map(), resize:new ResizeObserver(schedule),
+        searchChanges:new MutationObserver(schedule) };
+      home.history = PostHistory.create(view, el, button, home.locale, renderMonth, closePicker);
       function nextDay() {
         const tomorrow = new Date();
         tomorrow.setHours(24, 0, 0, 0);

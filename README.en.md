@@ -21,14 +21,17 @@ Visit a public profile or open a post, then return to X Home. **Browsing history
 | --- | --- | --- |
 | All | Profiles and posts in order of most recent visit | Depends on the entry |
 | Users | Public profiles you visited, one entry per handle | Visit time |
-| Posts | Posts and replies you opened, including posts you viewed in the photo or video viewer, one entry per post ID | Publication time |
+| Posts | Posts and replies you opened, including posts you viewed in the photo or video viewer, one entry per post ID | Publication or last edit time |
 
 Clicking an avatar to visit a profile adds only the user. Scrolling Home or reading the replies under a post adds nothing. Reopening an entry moves it to the top.
 
 - **Revisit an entry.** Click an avatar or name to visit a profile. Click the preview or time to open the profile or post in a new tab. The list scrolls independently. **Show more** loads 10 more entries at a time.
 - **Manage history.** Hover over an entry or focus it with the keyboard, then select **×** to remove it. Use **···** in the upper right to pause, resume, or clear history. Profile calendars have separate controls.
 
-History is on by default and keeps up to 1,000 profiles and posts combined. X accounts using the same Chrome profile share these records.
+- Select the magnifying glass to search names, @handles and up to 160 characters of post preview locally. Combine terms with spaces, as in “@lin walks”. Open the calendar to see matching visit dates marked with blue dots. Choose a day to see visit times on the right.
+- Select × beside an entry to remove it for the selected day. With no date selected, removal covers all days for that item, with confirmation if multiple days are affected.
+
+Each item counts once per local day, at its last visit. Without a date filter, only the latest match for each item appears. History is on by default and keeps up to 1,000 daily entries across profiles and posts. X accounts using the same Chrome profile share these records.
 
 ## Using the calendar
 
@@ -51,6 +54,6 @@ Blue dots mark dates with recorded posts. In this example, selecting the 26th le
 
 ## Development and release
 
-- Run `node --test calendar.test.mjs` to check dates and grouping.
+- Run `node --test calendar.test.mjs history.test.mjs` to check dates and grouping.
 - Install Playwright and set `CHROME_PATH` to a Chromium executable that supports unpacked extensions. Run `node smoke.cjs` to test simulated X pages.
 - See the [store listing and reviewer notes](release/store-listing.txt). Zip the contents of `extension` so that `manifest.json` is at the root of the archive.

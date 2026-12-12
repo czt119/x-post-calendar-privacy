@@ -43,7 +43,7 @@ const {chromium} = require('playwright');
       <div class="card"><aside><div data-testid="UserCell">推荐</div></aside></div><footer style="position:relative;z-index:1">Terms · Privacy · Cookies</footer></aside>` }));
     await page.goto('https://x.com/alice');
     if (process.env.CONTENT_TEST) {
-      for (const file of ['background.js','calendar.js','language.js','local.js','history.js','content.js']) {
+      for (const file of ['calendar.js','language.js','local.js','history-data.js','background.js','history.js','content.js']) {
         await page.addScriptTag({path:path.join(ext,file)});
       }
     } else {
@@ -168,7 +168,12 @@ const {chromium} = require('playwright');
     }
     await page.locator('body').evaluate(body => { body.style.zoom = '' });
     await page.mouse.move(0, 0);
-    assert.equal(await selected.evaluate(n => getComputedStyle(n).backgroundColor), 'rgb(29, 155, 240)');
+    // Restoring zoom can redraw the calendar between resolving a locator and
+    // reading its style. Read the current cell in the same frame.
+    await page.waitForFunction(() => {
+      const day = document.querySelector('#xpc-calendar').shadowRoot.querySelector('button.selected');
+      return day && getComputedStyle(day).backgroundColor === 'rgb(29, 155, 240)';
+    });
     assert(await page.locator('section[role=region]').isVisible());
     assert.equal(await page.locator('#xpc-results').count(),0);
     await cal.getByRole('button', {name:'收起', exact:true}).click();
